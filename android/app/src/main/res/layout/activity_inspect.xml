@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_light"
+    android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/card_white" android:padding="12dp" android:layout_marginBottom="10dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1. 选择检查对象（自定义标识）" android:textSize="12sp" android:textColor="@color/text_muted" />
+            <Spinner android:id="@+id/spCheckObject" android:layout_width="match_parent" android:layout_height="42dp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2. 选择检验模板（名称 + 型号）" android:textSize="12sp" android:textColor="@color/text_muted" android:layout_marginTop="6dp" />
+            <Spinner android:id="@+id/spTemplate" android:layout_width="match_parent" android:layout_height="42dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="6dp">
+                <EditText android:id="@+id/etProductionLine" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="产线（如 PACK一线）" android:layout_marginEnd="8dp" />
+                <Spinner android:id="@+id/spShift" android:layout_width="110dp" android:layout_height="42dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="8dp">
+            <Button android:id="@+id/btnTakePhoto" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="拍照" android:layout_marginEnd="6dp" />
+            <Button android:id="@+id/btnPickPhoto" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="相册选图" android:layout_marginStart="6dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+        </LinearLayout>
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="310dp" android:background="#111827" android:layout_marginBottom="6dp">
+            <ImageView android:id="@+id/ivPreview" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="首件照片" />
+            <com.guochuang.fai.ui.CropOverlayView android:id="@+id/cropOverlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+        </FrameLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="可拖拽框选局部区域；不框选则按全图/模板区域识别" android:textSize="12sp" android:textColor="@color/text_muted" />
+            <Button android:id="@+id/btnClearCrop" android:layout_width="wrap_content" android:layout_height="34dp" android:text="清除框选" android:textSize="12sp" style="@style/Widget.MaterialComponents.Button.TextButton" />
+        </LinearLayout>
+
+        <Button android:id="@+id/btnRunInspect" android:layout_width="match_parent" android:layout_height="52dp" android:text="开始离线识别与首件校验" android:textSize="16sp" />
+        <TextView android:id="@+id/tvInspectHint" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/text_muted" android:layout_marginTop="8dp" />
+    </LinearLayout>
+</ScrollView>

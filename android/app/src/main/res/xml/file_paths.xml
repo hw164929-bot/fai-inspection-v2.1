@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="fai_images" path="images/" />
+    <files-path name="fai_exports" path="exports/" />
+    <cache-path name="fai_cache" path="." />
+</paths>

@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>首件检验管理后台 v2.0</title>
+<style>
+  :root { --primary:#1d4ed8; --bg:#f3f4f6; --card:#fff; --border:#e5e7eb; --ok:#15803d; --ng:#b91c1c; --text:#111827; --muted:#6b7280; }
+  * { box-sizing: border-box; font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); }
+  .topbar { background:#0f172a; color:#fff; padding:12px 24px; display:flex; align-items:center; justify-content:space-between; }
+  .topbar h1 { margin:0; font-size:18px; font-weight:600; }
+  .nav { display:flex; gap:10px; }
+  .nav button { background:transparent; border:1px solid #334155; color:#e2e8f0; padding:6px 14px; border-radius:6px; cursor:pointer; }
+  .nav button.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .container { max-width:1340px; margin:18px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .login-box { max-width:380px; margin:90px auto; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+  input, select { width:100%; padding:7px 9px; border:1px solid #d1d5db; border-radius:6px; font-size:13px; background:#fff; }
+  .btn { background:var(--primary); color:#fff; border:none; padding:7px 14px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .btn.secondary { background:#4b5563; }
+  .btn.danger { background:#dc2626; }
+  .btn.warn { background:#d97706; }
+  .btn.sm { padding:4px 9px; font-size:12px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .row > div { flex:1; min-width:130px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+  th, td { border-bottom:1px solid var(--border); padding:8px 7px; text-align:left; vertical-align:middle; }
+  th { background:#f9fafb; font-weight:600; color:#374151; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  .badge.OK { background:#dcfce7; color:var(--ok); }
+  .badge.NG { background:#fee2e2; color:var(--ng); }
+  .badge.OFF { background:#e5e7eb; color:#4b5563; }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:99; }
+  .modal { background:#fff; border-radius:10px; width:96%; max-width:1180px; max-height:92vh; overflow:auto; padding:18px; }
+  .hidden { display:none !important; }
+  .thumb { width:54px; height:38px; object-fit:cover; border-radius:4px; cursor:pointer; border:1px solid #ddd; }
+  .roi-wrap { position:relative; border:1px solid #cbd5e1; border-radius:8px; background:#0f172a; min-height:240px; max-height:420px; overflow:auto; display:flex; align-items:center; justify-content:center; }
+  #refCanvas { max-width:100%; cursor:crosshair; display:block; }
+  .err-banner { background:#fee2e2; color:#991b1b; padding:8px 12px; border-radius:6px; font-size:13px; margin-top:8px; display:none; }
+  .tag-pill { display:inline-flex; align-items:center; gap:6px; background:#eff6ff; color:#1e40af; padding:4px 10px; border-radius:999px; font-size:12px; margin:3px; }
+  .tag-pill button { border:none; background:none; color:#dc2626; cursor:pointer; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="card login-box">
+  <h2 style="margin-top:0">首件检验管理后台 v2.0</h2>
+  <div style="margin-bottom:12px"><label>用户名</label><input id="loginUser" value="admin" /></div>
+  <div style="margin-bottom:16px"><label>密码</label><input id="loginPass" type="password" value="admin123" /></div>
+  <button class="btn" style="width:100%" onclick="doLogin()">登录</button>
+  <p id="loginErr" style="color:#dc2626;font-size:13px"></p>
+  <p style="font-size:12px;color:#6b7280">默认账号：admin / admin123，engineer / 123456</p>
+  <div style="margin-top:12px;text-align:center;border-top:1px solid #e5e7eb;padding-top:10px"><a href="/download/app.apk" class="btn secondary" style="display:inline-block;text-decoration:none;width:100%">下载手机端安卓安装包 (.apk)</a></div>
+</div>
+
+<div id="appView" class="hidden">
+  <div class="topbar">
+    <h1>条码与铭牌首件检验系统 v2.0</h1>
+    <div class="nav">
+      <button id="tabRecords" class="active" onclick="switchTab('records')">检验记录查询</button>
+      <button id="tabTemplates" onclick="switchTab('templates')">模板与规则管理</button>
+      <button id="tabUsers" onclick="switchTab('users')">账号与密码管理</button>
+      <button onclick="window.open('/download/app.apk')">下载手机APK</button>
+      <button onclick="logout()">退出 (<span id="userLabel"></span>)</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- 检验记录 -->
+    <div id="panelRecords" class="card">
+      <div class="row">
+        <div><label>已配置产品/模板</label><select id="fTemplate"><option value="">全部产品/模板</option></select></div>
+        <div><label>检查对象</label><select id="fObject"><option value="">全部对象</option></select></div>
+        <div><label>产线</label><input id="fLine" placeholder="如 PACK一线" /></div>
+        <div><label>班次</label>
+          <select id="fShift"><option value="">全部</option><option value="白班">白班</option><option value="夜班">夜班</option></select>
+        </div>
+        <div><label>判定结果</label>
+          <select id="fResult"><option value="">全部</option><option value="OK">OK</option><option value="NG">NG</option></select>
+        </div>
+        <div><label>开始日期</label><input id="fStart" type="date" /></div>
+        <div><label>结束日期</label><input id="fEnd" type="date" /></div>
+        <div style="flex:0 0 auto;display:flex;gap:6px">
+          <button class="btn" onclick="loadRecords(1)">查询</button>
+          <button class="btn secondary" id="btnExport" onclick="exportCSV()">导出CSV</button>
+        </div>
+      </div>
+      <div id="recordsErr" class="err-banner"></div>
+      <table>
+        <thead>
+          <tr><th>时间</th><th>模板/产品</th><th>型号</th><th>检查对象</th><th>产线</th><th>班次</th><th>检验员</th><th>综合判定</th><th>照片</th><th>操作</th></tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+        <span id="recordsPagerInfo" style="font-size:13px;color:#6b7280"></span>
+        <div>
+          <button class="btn sm secondary" onclick="changePage(-1)">上一页</button>
+          <button class="btn sm secondary" onclick="changePage(1)">下一页</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模板与规则管理 -->
+    <div id="panelTemplates" class="card hidden">
+      <div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <strong>自定义检查对象：</strong>
+          <div id="objTagList" style="display:inline-flex;flex-wrap:wrap"></div>
+          <input id="newObjName" placeholder="新增对象(如 箱贴/警告标)" style="width:180px" />
+          <button class="btn sm" onclick="addCheckObject()">+ 添加对象</button>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">首件模板库（模板名称 + 型号 + 检查对象）</h3>
+        <button class="btn" id="btnNewTpl" onclick="openTplModal(null)">+ 新建模板</button>
+      </div>
+      <table>
+        <thead><tr><th>模板名称</th><th>型号</th><th>检查对象</th><th>状态</th><th>字段数</th><th>参考图</th><th>更新人/时间</th><th>操作</th></tr></thead>
+        <tbody id="templatesBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 账号与密码管理 -->
+    <div id="panelUsers" class="card hidden">
+      <div style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong>手机端 APK 分发：</strong><input id="apkFile" type="file" accept=".apk" style="width:260px" /><button class="btn sm" onclick="uploadApk()">上传/更新 APK</button><a href="/download/app.apk" style="font-size:13px">直链下载：/download/app.apk</a></div>
+      <h3 style="margin-top:0">新增用户</h3>
+      <div class="row" style="margin-bottom:14px">
+        <div><label>登录名</label><input id="uName" /></div>
+        <div><label>姓名</label><input id="uDisplay" /></div>
+        <div><label>密码</label><input id="uPass" type="password" /></div>
+        <div><label>权限等级</label>
+          <select id="uRole">
+            <option value="operator">操作员 (仅检验)</option>
+            <option value="engineer">工艺工程师 (模板/报表)</option>
+            <option value="admin">管理员 (全部权限)</option>
+          </select>
+        </div>
+        <div style="flex:0 0 auto"><button class="btn" onclick="createUser()">创建账号</button></div>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>登录名</th><th>姓名</th><th>权限</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 模板编辑弹窗（支持标准参考图上传 + 鼠标框选区域 + 三类规则 + 国标/非国标二维码自定义） -->
+<div id="tplModal" class="modal-bg">
+  <div class="modal">
+    <h3 id="tplModalTitle" style="margin-top:0">编辑首件检验模板</h3>
+    <input type="hidden" id="tmId" />
+    <input type="hidden" id="tmRefPath" />
+    <div class="row" style="margin-bottom:10px">
+      <div><label>模板名称 *</label><input id="tmName" placeholder="如 TD122动力电池铭牌" /></div>
+      <div><label>产品型号 *</label><input id="tmModel" placeholder="如 332.8V50Ah" /></div>
+      <div><label>检查对象 *</label><select id="tmObject"></select></div>
+      <div><label>状态</label><select id="tmActive"><option value="1">启用</option><option value="0">停用</option></select></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <div style="flex:2"><label>模板说明</label><input id="tmDesc" placeholder="备注信息" /></div>
+      <div style="flex:1"><label>上传标准参考图（框选定位基准）</label><input id="tmFile" type="file" accept="image/*" onchange="uploadRefImage()" /></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;background:#f8fafc;padding:8px 10px;border-radius:6px;border:1px solid #e2e8f0">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span style="font-size:12px;color:#334155"><strong>参考图缩放：</strong></span>
+        <button class="btn sm secondary" onclick="setZoom(imgZoom - 0.2)">- 缩小</button>
+        <input id="zoomRange" type="range" min="40" max="250" value="100" style="width:110px" oninput="setZoom(this.value/100)" />
+        <button class="btn sm secondary" onclick="setZoom(imgZoom + 0.2)">+ 放大</button>
+        <span id="zoomLabel" style="font-size:12px;color:#1d4ed8;min-width:42px">100%</span>
+        <button class="btn sm secondary" onclick="setZoom(1)">复原</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <button class="btn sm" onclick="runAutoOcr()">自动识别并标号</button>
+        <button class="btn sm danger" onclick="closeRefImage()">× 关闭/删除图片</button>
+      </div>
+    </div>
+    <div class="roi-wrap" style="margin-bottom:10px;max-height:480px;overflow:auto">
+      <canvas id="refCanvas" width="760" height="240" style="max-width:none"></canvas>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span style="font-size:12px;color:#4b5563">提示：上传图片后可点<strong>自动识别并标号</strong>（或在手机端“样图OCR推送模板”自动带框导入），也可直接在图上拖拽画框；点击图上编号框或表格行可双向高亮联动。</span>
+      <button class="btn sm" onclick="addFieldRow({})">+ 手工添加字段</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:62px">编号</th>
+          <th style="width:110px">字段名称</th>
+          <th style="width:120px">校验类型</th>
+          <th>预期标准文本 / 固定前缀</th>
+          <th style="width:66px">总长度</th>
+          <th>二维码 / 关联绑定规则配置</th>
+          <th style="width:40px">删</th>
+        </tr>
+      </thead>
+      <tbody id="tmFieldsBody"></tbody>
+    </table>
+
+    <div style="margin-top:14px;text-align:right">
+      <button class="btn secondary" onclick="closeModal('tplModal')">取消</button>
+      <button class="btn" onclick="saveTemplate()">保存模板</button>
+    </div>
+  </div>
+</div>
+
+<!-- 记录详情弹窗 -->
+<div id="detailModal" class="modal-bg">
+  <div class="modal" style="max-width:900px">
+    <h3 style="margin-top:0">首件检验详情</h3>
+    <div id="detailContent"></div>
+    <div style="margin-top:14px;text-align:right"><button class="btn secondary" onclick="closeModal('detailModal')">关闭</button></div>
+  </div>
+</div>
+
+<!-- 修改密码/编辑用户弹窗 -->
+<div id="userModal" class="modal-bg">
+  <div class="modal" style="max-width:440px">
+    <h3 style="margin-top:0">修改账号与密码</h3>
+    <input type="hidden" id="euId" />
+    <div style="margin-bottom:10px"><label>姓名</label><input id="euDisplay" /></div>
+    <div style="margin-bottom:10px"><label>权限等级</label>
+      <select id="euRole"><option value="operator">操作员</option><option value="engineer">工艺工程师</option><option value="admin">管理员</option></select>
+    </div>
+    <div style="margin-bottom:10px"><label>状态</label>
+      <select id="euActive"><option value="1">启用</option><option value="0">停用</option></select>
+    </div>
+    <div style="margin-bottom:14px"><label>新密码（不修改请留空）</label><input id="euPass" type="password" placeholder="输入新密码" /></div>
+    <div style="text-align:right">
+      <button class="btn secondary" onclick="closeModal('userModal')">取消</button>
+      <button class="btn" onclick="saveUserEdit()">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem('fai_token') || '';
+let userInfo = JSON.parse(localStorage.getItem('fai_user') || 'null');
+let currentPage = 1;
+let cachedObjects = [];
+let cachedTemplates = [];
+let cachedRecords = [];
+let cachedUsers = [];
+
+// Canvas ROI state
+let refImg = new Image();
+let refImgLoaded = false;
+let imgZoom = 1.0;
+let selectedRowIdx = -1;
+let isDrawing = false, sx = 0, sy = 0, cx = 0, cy = 0;
+
+async function api(url, opts={}) {
+  opts.headers = Object.assign({'Authorization': 'Bearer ' + token}, opts.headers || {});
+  const res = await fetch(url, opts);
+  if (res.status === 401) { logout(); throw new Error('登录过期'); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+async function doLogin() {
+  loginErr.textContent = '';
+  try {
+    const res = await fetch('/api/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ username: loginUser.value.trim(), password: loginPass.value })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '登录失败');
+    token = data.token; userInfo = data;
+    localStorage.setItem('fai_token', token);
+    localStorage.setItem('fai_user', JSON.stringify(userInfo));
+    initApp();
+  } catch (e) { loginErr.textContent = e.message; }
+}
+
+function logout() {
+  token = ''; userInfo = null;
+  localStorage.removeItem('fai_token'); localStorage.removeItem('fai_user');
+  appView.classList.add('hidden'); loginView.classList.remove('hidden');
+}
+
+async function initApp() {
+  if (!token || !userInfo) return;
+  loginView.classList.add('hidden'); appView.classList.remove('hidden');
+  userLabel.textContent = userInfo.display_name + ' / ' + userInfo.role;
+  tabUsers.classList.toggle('hidden', userInfo.role !== 'admin');
+  btnNewTpl.classList.toggle('hidden', userInfo.role === 'operator');
+  btnExport.classList.toggle('hidden', userInfo.role === 'operator');
+  await refreshDropdowns();
+  loadRecords(1);
+}
+
+async function refreshDropdowns() {
+  try {
+    cachedObjects = await api('/api/check-objects');
+    cachedTemplates = await api('/api/templates');
+    fObject.innerHTML = '<option value="">全部对象</option>' + cachedObjects.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
+    const uniqueNames = [...new Set(cachedTemplates.map(t => t.template_name))];
+    fTemplate.innerHTML = '<option value="">全部产品/模板</option>' + uniqueNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  } catch (e) {}
+}
+
+function switchTab(t) {
+  ['records','templates','users'].forEach(k => {
+    document.getElementById('panel'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hidden', k !== t);
+    document.getElementById('tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('active', k === t);
+  });
+  if (t === 'records') { refreshDropdowns().then(() => loadRecords(currentPage)); }
+  if (t === 'templates') loadTemplates();
+  if (t === 'users') loadUsers();
+}
+
+function recordParams() {
+  const p = new URLSearchParams();
+  if (fTemplate.value) p.set('template_name', fTemplate.value);
+  if (fObject.value) p.set('check_object', fObject.value);
+  if (fLine.value.trim()) p.set('production_line', fLine.value.trim());
+  if (fShift.value) p.set('shift', fShift.value);
+  if (fResult.value) p.set('overall_result', fResult.value);
+  if (fStart.value) p.set('start_date', fStart.value);
+  if (fEnd.value) p.set('end_date', fEnd.value);
+  return p;
+}
+
+async function loadRecords(page) {
+  currentPage = page;
+  recordsErr.style.display = 'none';
+  try {
+    const p = recordParams(); p.set('page', page); p.set('page_size', 30);
+    const data = await api('/api/records?' + p.toString());
+    cachedRecords = data.items || [];
+    recordsPagerInfo.textContent = `共 ${data.total} 条记录 · 第 ${data.page} 页`;
+    recordsBody.innerHTML = cachedRecords.map((r, idx) => `
+      <tr>
+        <td>${r.inspect_time}</td>
+        <td><strong>${esc(r.template_name)}</strong></td>
+        <td>${esc(r.product_model||'-')}</td>
+        <td>${esc(r.check_object||'-')}</td>
+        <td>${esc(r.production_line||'-')}</td>
+        <td>${esc(r.shift||'-')}</td>
+        <td>${esc(r.operator_name)}</td>
+        <td><span class="badge ${r.overall_result}">${r.overall_result}</span></td>
+        <td>${r.image_path ? `<img class="thumb" src="/uploads/${r.image_path}" onclick="window.open('/uploads/${r.image_path}')" />` : '-'}</td>
+        <td><button class="btn sm secondary" onclick="showDetail(${idx})">详情</button></td>
+      </tr>`).join('');
+  } catch (e) {
+    recordsErr.textContent = '查询失败：' + e.message;
+    recordsErr.style.display = 'block';
+  }
+}
+
+function changePage(d) { if (currentPage + d >= 1) loadRecords(currentPage + d); }
+function exportCSV() { const p = recordParams(); p.set('token', token); window.open('/api/records/export?' + p.toString()); }
+
+function showDetail(idx) {
+  const r = cachedRecords[idx];
+  if (!r) return;
+  let details = [];
+  try { details = JSON.parse(r.details_json || '[]'); } catch(e) {}
+  detailContent.innerHTML = `
+    <p><strong>模板/产品：</strong>${esc(r.template_name)} (${esc(r.product_model)}) &nbsp; <strong>对象：</strong>${esc(r.check_object)} &nbsp; <strong>产线/班次：</strong>${esc(r.production_line)} / ${esc(r.shift)} &nbsp; <strong>时间：</strong>${r.inspect_time}</p>
+    <p><strong>二维码原始识别：</strong>${esc(r.qr_raw_values || '无')}</p>
+    ${r.image_path ? `<img src="/uploads/${r.image_path}" style="max-width:100%;max-height:300px;border:1px solid #ddd;border-radius:6px;margin-bottom:10px" />` : ''}
+    <table><thead><tr><th>编号</th><th>字段名称</th><th>规则类型</th><th>标准/前缀</th><th>实测识别</th><th>结果</th><th>说明</th></tr></thead>
+    <tbody>${details.map(d => `<tr>
+      <td>${esc(d.field_code||'')}</td><td>${esc(d.field_name||'')}</td><td>${esc(d.field_type||'')}</td>
+      <td>${esc(d.expected_text||'')} (长:${d.expected_length||0})</td>
+      <td>${esc(d.matched_text||'-')}</td>
+      <td><span class="badge ${d.passed?'OK':'NG'}">${d.passed?'OK':'NG'}</span></td>
+      <td>${esc(d.reason||'')}</td>
+    </tr>`).join('')}</tbody></table>`;
+  detailModal.style.display = 'flex';
+}
+
+// ==================== 模板与对象管理 ====================
+async function loadTemplates() {
+  cachedObjects = await api('/api/check-objects');
+  cachedTemplates = await api('/api/templates');
+  const canEdit = userInfo.role !== 'operator';
+  objTagList.innerHTML = cachedObjects.map(o => `<span class="tag-pill">${esc(o.name)}${canEdit?`<button onclick="delCheckObject(${o.id})">×</button>`:''}</span>`).join('');
+  templatesBody.innerHTML = cachedTemplates.map(t => `
+    <tr>
+      <td><strong>${esc(t.template_name)}</strong></td>
+      <td>${esc(t.product_model)}</td>
+      <td>${esc(t.check_object)}</td>
+      <td><span class="badge ${t.is_active?'OK':'OFF'}">${t.is_active?'启用':'停用'}</span></td>
+      <td>${(t.fields||[]).length} 个字段</td>
+      <td>${t.ref_image_path ? `<img class="thumb" src="/uploads/${t.ref_image_path}" onclick="window.open('/uploads/${t.ref_image_path}')" />` : '未上传'}</td>
+      <td>${esc(t.updated_by)}<br/><span style="font-size:11px;color:#6b7280">${t.updated_at}</span></td>
+      <td>${canEdit ? `
+        <button class="btn sm" onclick="editTpl(${t.id})">编辑/框选</button>
+        <button class="btn sm secondary" onclick="copyTpl(${t.id})">复制</button>
+        <button class="btn sm warn" onclick="toggleTpl(${t.id}, ${!t.is_active})">${t.is_active?'停用':'启用'}</button>
+        <button class="btn sm danger" onclick="delTpl(${t.id})">删除</button>` : '只读'}
+      </td>
+    </tr>`).join('');
+}
+
+async function addCheckObject() {
+  const name = newObjName.value.trim();
+  if (!name) return;
+  await api('/api/check-objects', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name}) });
+  newObjName.value = '';
+  loadTemplates();
+}
+async function delCheckObject(id) {
+  if (!confirm('删除该检查对象选项？')) return;
+  await api('/api/check-objects?id=' + id, { method:'DELETE' });
+  loadTemplates();
+}
+
+function editTpl(id) { openTplModal(cachedTemplates.find(x => x.id === id)); }
+function copyTpl(id) {
+  const src = cachedTemplates.find(x => x.id === id);
+  if (!src) return;
+  openTplModal(Object.assign({}, src, { id:0, template_name: src.template_name + '_副本' }));
+}
+async function toggleTpl(id, active) {
+  await api('/api/templates', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, is_active: active}) });
+  loadTemplates();
+}
+async function delTpl(id) {
+  if (!confirm('确定删除该模板及其全部字段规则吗？')) return;
+  await api('/api/templates?id=' + id, { method:'DELETE' });
+  loadTemplates();
+}
+
+function openTplModal(t) {
+  tmId.value = t ? t.id : 0;
+  tmName.value = t ? t.template_name : '';
+  tmModel.value = t ? t.product_model : '';
+  tmDesc.value = t ? t.description : '';
+  tmRefPath.value = t ? (t.ref_image_path || '') : '';
+  tmActive.value = (t && t.is_active === false) ? '0' : '1';
+  tmObject.innerHTML = cachedObjects.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
+  if (t && t.check_object) tmObject.value = t.check_object;
+  tplModalTitle.textContent = (t && t.id) ? '编辑模板与字段框选' : '新建首件检验模板';
+
+  tmFieldsBody.innerHTML = '';
+  const list = (t && t.fields && t.fields.length) ? t.fields : [{field_code:'F01', field_name:'字段1', field_type:'fixed', total_length:0, qr_config_json:'{}'}];
+  list.forEach(f => addFieldRow(f));
+  loadRefCanvas(tmRefPath.value);
+  tplModal.style.display = 'flex';
+}
+
+function setZoom(z) {
+  imgZoom = Math.max(0.4, Math.min(2.5, Math.round(z * 100) / 100));
+  zoomRange.value = Math.round(imgZoom * 100);
+  zoomLabel.textContent = Math.round(imgZoom * 100) + '%';
+  if (refImgLoaded) {
+    const baseScale = Math.min(1, 900 / refImg.width);
+    refCanvas.width = Math.round(refImg.width * baseScale * imgZoom);
+    refCanvas.height = Math.round(refImg.height * baseScale * imgZoom);
+    redrawCanvas();
+  }
+}
+
+function closeRefImage() {
+  if (!tmRefPath.value && !refImgLoaded) return;
+  if (!confirm('确定关闭并删除当前参考图吗？删除后可重新上传新图片。')) return;
+  tmRefPath.value = '';
+  tmFile.value = '';
+  imgZoom = 1.0;
+  selectedRowIdx = -1;
+  zoomRange.value = 100;
+  zoomLabel.textContent = '100%';
+  loadRefCanvas('');
+}
+
+async function runAutoOcr() {
+  if (!tmRefPath.value) { alert('请先上传标准参考图'); return; }
+  try {
+    const res = await api('/api/templates/auto-ocr', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ ref_image_path: tmRefPath.value })
+    });
+    if (!res.available) {
+      alert(res.message);
+      return;
+    }
+    const items = res.items || [];
+    if (items.length === 0) { alert('未在图片中识别到清晰文字，请尝试提高清晰度或手动画框'); return; }
+    if (tmFieldsBody.querySelectorAll('tr').length > 0 && confirm('已识别到 ' + items.length + ' 处文字位置！点击“确定”替换现有列表，点击“取消”追加到末尾。')) {
+      tmFieldsBody.innerHTML = '';
+    }
+    items.forEach((it, i) => {
+      const idx = tmFieldsBody.querySelectorAll('tr').length + 1;
+      addFieldRow({
+        field_code: 'F' + String(idx).padStart(2, '0'),
+        field_name: '位置' + idx,
+        field_type: 'fixed',
+        roi_x: it.roi_x, roi_y: it.roi_y, roi_w: it.roi_w, roi_h: it.roi_h,
+        expected_text: it.text,
+        total_length: it.text.length
+      });
+    });
+    redrawCanvas();
+  } catch (e) { alert('自动识别失败：' + e.message); }
+}
+
+function loadRefCanvas(relPath) {
+  const cv = refCanvas, ctx = cv.getContext('2d');
+  refImgLoaded = false;
+  if (!relPath) {
+    cv.width = 760; cv.height = 170;
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif';
+    ctx.fillText('请先在上方上传标准参考图，上传后可缩放、自动识别标号或鼠标画框', 130, 90);
+    return;
+  }
+  refImg = new Image();
+  refImg.onload = () => {
+    refImgLoaded = true;
+    setZoom(imgZoom);
+  };
+  refImg.src = '/uploads/' + relPath;
+}
+
+function redrawCanvas() {
+  if (!refImgLoaded) return;
+  const cv = refCanvas, ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(refImg, 0, 0, cv.width, cv.height);
+  // Draw numbered ROI boxes with selected highlight
+  Array.from(tmFieldsBody.querySelectorAll('tr')).forEach((tr, idx) => {
+    const isSel = idx === selectedRowIdx;
+    tr.style.background = isSel ? '#fef3c7' : '';
+    const rx = parseFloat(tr.dataset.rx||'0'), ry = parseFloat(tr.dataset.ry||'0');
+    const rw = parseFloat(tr.dataset.rw||'0'), rh = parseFloat(tr.dataset.rh||'0');
+    if (rw > 0.01 && rh > 0.01) {
+      const x = rx*cv.width, y = ry*cv.height, w = rw*cv.width, h = rh*cv.height;
+      ctx.strokeStyle = isSel ? '#f97316' : '#22c55e';
+      ctx.lineWidth = isSel ? 3 : 2;
+      ctx.strokeRect(x,y,w,h);
+      ctx.fillStyle = isSel ? 'rgba(249,115,22,0.22)' : 'rgba(34,197,94,0.16)';
+      ctx.fillRect(x,y,w,h);
+      const label = (idx + 1) + '. ' + tr.querySelector('.fn').value;
+      ctx.fillStyle = isSel ? '#ea580c' : '#16a34a';
+      ctx.fillRect(x, Math.max(0, y-19), Math.max(46, label.length*9 + 10), 19);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(label, x+5, Math.max(14, y-4));
+    }
+  });
+  if (isDrawing) {
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+    ctx.strokeRect(Math.min(sx,cx), Math.min(sy,cy), Math.abs(cx-sx), Math.abs(cy-sy));
+  }
+}
+
+refCanvas.addEventListener('mousedown', e => {
+  if (!refImgLoaded) return;
+  const rect = refCanvas.getBoundingClientRect();
+  sx = (e.clientX - rect.left) * (refCanvas.width / rect.width);
+  sy = (e.clientY - rect.top) * (refCanvas.height / rect.height);
+  cx = sx; cy = sy; isDrawing = true;
+});
+refCanvas.addEventListener('mousemove', e => {
+  if (!isDrawing) return;
+  const rect = refCanvas.getBoundingClientRect();
+  cx = (e.clientX - rect.left) * (refCanvas.width / rect.width);
+  cy = (e.clientY - rect.top) * (refCanvas.height / rect.height);
+  redrawCanvas();
+});
+refCanvas.addEventListener('mouseup', () => {
+  if (!isDrawing) return;
+  isDrawing = false;
+  const x = Math.min(sx,cx)/refCanvas.width, y = Math.min(sy,cy)/refCanvas.height;
+  const w = Math.abs(cx-sx)/refCanvas.width, h = Math.abs(cy-sy)/refCanvas.height;
+  if (w > 0.02 && h > 0.02) {
+    const nextIdx = tmFieldsBody.querySelectorAll('tr').length + 1;
+    addFieldRow({ field_code: 'F' + String(nextIdx).padStart(2,'0'), field_name: '位置' + nextIdx, field_type:'fixed', roi_x:x, roi_y:y, roi_w:w, roi_h:h });
+    selectedRowIdx = nextIdx - 1;
+  } else {
+    // Treat small click as selecting an existing box
+    const px = sx / refCanvas.width, py = sy / refCanvas.height;
+    const rows = Array.from(tmFieldsBody.querySelectorAll('tr'));
+    selectedRowIdx = rows.findIndex(tr => {
+      const rx = parseFloat(tr.dataset.rx||'0'), ry = parseFloat(tr.dataset.ry||'0');
+      const rw = parseFloat(tr.dataset.rw||'0'), rh = parseFloat(tr.dataset.rh||'0');
+      return rw > 0 && px >= rx && px <= rx + rw && py >= ry && py <= ry + rh;
+    });
+    if (selectedRowIdx >= 0) rows[selectedRowIdx].scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+  redrawCanvas();
+});
+
+async function uploadRefImage() {
+  const f = tmFile.files[0];
+  if (!f) return;
+  const fd = new FormData(); fd.append('image', f);
+  const res = await api('/api/templates/upload-ref', { method:'POST', body: fd });
+  tmRefPath.value = res.ref_image_path;
+  imgZoom = 1.0;
+  loadRefCanvas(res.ref_image_path);
+}
+
+function addFieldRow(f={}) {
+  let qr = {};
+  try { qr = JSON.parse(f.qr_config_json || '{}'); } catch(e) {}
+  const tr = document.createElement('tr');
+  tr.dataset.rx = f.roi_x || 0; tr.dataset.ry = f.roi_y || 0;
+  tr.dataset.rw = f.roi_w || 0; tr.dataset.rh = f.roi_h || 0;
+  const nextCode = f.field_code || ('F' + String(tmFieldsBody.querySelectorAll('tr').length + 1).padStart(2,'0'));
+  tr.innerHTML = `
+    <td><input class="fc" value="${esc(nextCode)}" oninput="redrawCanvas()" /></td>
+    <td><input class="fn" value="${esc(f.field_name||'')}" placeholder="如 产品序号" oninput="redrawCanvas()" /></td>
+    <td><select class="ft" onchange="toggleQrPanel(this)">
+      <option value="fixed" ${f.field_type==='fixed'?'selected':''}>1.固定内容项</option>
+      <option value="variable" ${f.field_type==='variable'?'selected':''}>2.可变规则项</option>
+      <option value="binding" ${f.field_type==='binding'?'selected':''}>3.二维码/关联绑定</option>
+    </select></td>
+    <td><input class="et" value="${esc(f.expected_text||'')}" placeholder="标准文本或固定前缀" /></td>
+    <td><input class="tl" type="number" value="${f.total_length||0}" /></td>
+    <td>
+      <div class="qr-box ${f.field_type==='binding'?'':'hidden'}" style="font-size:12px">
+        <div style="display:flex;gap:4px;margin-bottom:4px">
+          <select class="qcat" onchange="toggleCustomQr(this)" style="width:125px">
+            <option value="gb_24" ${(qr.qr_category||'gb_24')==='gb_24'?'selected':''}>24位国标码(默认)</option>
+            <option value="custom_qr" ${qr.qr_category==='custom_qr'?'selected':''}>非国标自定义码</option>
+          </select>
+          <input class="qbind" value="${esc(qr.bind_target_code||'')}" placeholder="绑定字段编号(如F08)" style="width:125px" />
+        </div>
+        <div class="custom-qr-opts ${qr.qr_category==='custom_qr'?'':'hidden'}" style="display:flex;gap:4px;flex-wrap:wrap">
+          <select class="qdfmt" style="width:125px">
+            <option value="" ${!qr.custom_date_format?'selected':''}>日期规则:无</option>
+            <option value="YYYYMMDD" ${qr.custom_date_format==='YYYYMMDD'?'selected':''}>YYYYMMDD(8位)</option>
+            <option value="YYMMDD" ${qr.custom_date_format==='YYMMDD'?'selected':''}>YYMMDD(6位)</option>
+            <option value="YYYY.MM.DD" ${qr.custom_date_format==='YYYY.MM.DD'?'selected':''}>YYYY.MM.DD(10位)</option>
+            <option value="GB3" ${qr.custom_date_format==='GB3'?'selected':''}>3位国标日期码</option>
+          </select>
+          <input class="qdstart" type="number" value="${qr.custom_date_start||0}" placeholder="日期起始位" style="width:82px" title="日期起始位(从1开始)" />
+          <input class="qsstart" type="number" value="${qr.custom_seq_start||0}" placeholder="流水起始位" style="width:82px" title="流水号起始位(从1开始)" />
+          <input class="qslen" type="number" value="${qr.custom_seq_len||0}" placeholder="流水位数" style="width:70px" title="流水号位数" />
+        </div>
+      </div>
+    </td>
+    <td><button class="btn sm danger" onclick="this.closest('tr').remove();redrawCanvas()">×</button></td>`;
+  tr.addEventListener('click', () => { selectedRowIdx = Array.from(tmFieldsBody.querySelectorAll('tr')).indexOf(tr); redrawCanvas(); });
+  tmFieldsBody.appendChild(tr);
+}
+
+function toggleQrPanel(sel) {
+  sel.closest('tr').querySelector('.qr-box').classList.toggle('hidden', sel.value !== 'binding');
+}
+function toggleCustomQr(sel) {
+  sel.closest('tr').querySelector('.custom-qr-opts').classList.toggle('hidden', sel.value !== 'custom_qr');
+}
+
+async function saveTemplate() {
+  const fields = Array.from(tmFieldsBody.querySelectorAll('tr')).map((tr, idx) => {
+    const ftype = tr.querySelector('.ft').value;
+    let qrCfg = '{}';
+    if (ftype === 'binding') {
+      const obj = {
+        qr_category: tr.querySelector('.qcat').value,
+        bind_target_code: tr.querySelector('.qbind').value.trim().toUpperCase(),
+        serial_date_start: 1, serial_date_len: 8, serial_seq_start: 9, serial_seq_len: 4,
+        custom_date_format: tr.querySelector('.qdfmt').value,
+        custom_date_start: parseInt(tr.querySelector('.qdstart').value||'0', 10),
+        custom_seq_start: parseInt(tr.querySelector('.qsstart').value||'0', 10),
+        custom_seq_len: parseInt(tr.querySelector('.qslen').value||'0', 10)
+      };
+      qrCfg = JSON.stringify(obj);
+    }
+    return {
+      field_code: tr.querySelector('.fc').value.trim(),
+      field_name: tr.querySelector('.fn').value.trim(),
+      field_type: ftype,
+      roi_x: parseFloat(tr.dataset.rx||'0'), roi_y: parseFloat(tr.dataset.ry||'0'),
+      roi_w: parseFloat(tr.dataset.rw||'0'), roi_h: parseFloat(tr.dataset.rh||'0'),
+      expected_text: tr.querySelector('.et').value.trim(),
+      total_length: parseInt(tr.querySelector('.tl').value||'0', 10),
+      qr_config_json: qrCfg,
+      sort_order: idx + 1
+    };
+  });
+
+  try {
+    await api('/api/templates', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        id: parseInt(tmId.value||'0', 10),
+        template_name: tmName.value.trim(),
+        product_model: tmModel.value.trim(),
+        check_object: tmObject.value,
+        description: tmDesc.value.trim(),
+        ref_image_path: tmRefPath.value,
+        is_active: tmActive.value === '1',
+        fields
+      })
+    });
+    closeModal('tplModal');
+    await refreshDropdowns();
+    loadTemplates();
+  } catch (e) { alert('保存失败：' + e.message); }
+}
+
+// ==================== 用户管理 ====================
+async function loadUsers() {
+  cachedUsers = await api('/api/users');
+  usersBody.innerHTML = cachedUsers.map((u, idx) => `<tr>
+    <td>${u.id}</td><td>${esc(u.username)}</td><td>${esc(u.display_name)}</td>
+    <td>${u.role}</td><td><span class="badge ${u.is_active?'OK':'OFF'}">${u.is_active?'启用':'停用'}</span></td>
+    <td>${u.created_at}</td>
+    <td><button class="btn sm secondary" onclick="openUserModal(${idx})">改密码 / 权限</button></td>
+  </tr>`).join('');
+}
+
+async function createUser() {
+  try {
+    await api('/api/users', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ username: uName.value.trim(), display_name: uDisplay.value.trim(), password: uPass.value, role: uRole.value })
+    });
+    uName.value=''; uDisplay.value=''; uPass.value='';
+    loadUsers();
+  } catch (e) { alert(e.message); }
+}
+
+function openUserModal(idx) {
+  const u = cachedUsers[idx];
+  if (!u) return;
+  euId.value = u.id; euDisplay.value = u.display_name;
+  euRole.value = u.role; euActive.value = u.is_active ? '1' : '0';
+  euPass.value = '';
+  userModal.style.display = 'flex';
+}
+
+async function saveUserEdit() {
+  try {
+    await api('/api/users', {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        id: parseInt(euId.value, 10),
+        display_name: euDisplay.value.trim(),
+        role: euRole.value,
+        is_active: euActive.value === '1',
+        password: euPass.value
+      })
+    });
+    closeModal('userModal');
+    loadUsers();
+  } catch (e) { alert(e.message); }
+}
+
+async function uploadApk(){ const f=apkFile.files[0]; if(!f){alert("请选择APK文件");return;} const fd=new FormData(); fd.append("apk",f); try{ await api("/api/apk/upload",{method:"POST",body:fd}); alert("APK上传成功！手机浏览器访问本页即可直接下载安装。"); }catch(e){ alert("上传失败："+e.message); } }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+initApp();
+</script>
+</body>
+</html>

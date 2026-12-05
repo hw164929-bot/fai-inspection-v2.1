@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_light"
+    android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/card_white" android:padding="16dp" android:layout_marginBottom="14dp">
+            <TextView android:id="@+id/tvUserInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_main" />
+            <TextView android:id="@+id/tvSyncStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/text_muted" android:layout_marginTop="6dp" />
+        </LinearLayout>
+        <Button android:id="@+id/btnStartInspect" android:layout_width="match_parent" android:layout_height="62dp" android:text="开始首件检验（选对象与模板）" android:textSize="17sp" android:layout_marginBottom="10dp" />
+        <Button android:id="@+id/btnManageTemplates" android:layout_width="match_parent" android:layout_height="52dp" android:text="样图OCR快速建模板（工程师/管理员）" android:textSize="15sp" android:layout_marginBottom="10dp" />
+        <Button android:id="@+id/btnHistory" android:layout_width="match_parent" android:layout_height="52dp" android:text="历史记录（已上传保留近7天）" android:textSize="15sp" android:layout_marginBottom="14dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/btnSyncTemplates" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="同步最新模板" android:layout_marginEnd="6dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+            <Button android:id="@+id/btnSyncNow" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="立即补传记录" android:layout_marginStart="6dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+        </LinearLayout>
+        <Button android:id="@+id/btnLogout" android:layout_width="match_parent" android:layout_height="44dp" android:text="退出登录 / 切换账号" android:textColor="@color/status_ng" android:layout_marginTop="16dp" style="@style/Widget.MaterialComponents.Button.TextButton" />
+    </LinearLayout>
+</ScrollView>

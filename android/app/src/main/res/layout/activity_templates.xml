@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/bg_light"
+    android:padding="12dp">
+    <Button android:id="@+id/btnImportSample" android:layout_width="match_parent" android:layout_height="48dp" android:text="导入标准样图 → OCR提取并上传为模板初稿" android:layout_marginBottom="10dp" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvTemplates" android:layout_width="match_parent" android:layout_height="match_parent" />
+</LinearLayout>

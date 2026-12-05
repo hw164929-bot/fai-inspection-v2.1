@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1D4ED8</color>
+    <color name="primary_dark">#1E3A8A</color>
+    <color name="bg_light">#F3F4F6</color>
+    <color name="card_white">#FFFFFF</color>
+    <color name="text_main">#111827</color>
+    <color name="text_muted">#6B7280</color>
+    <color name="status_ok">#15803D</color>
+    <color name="status_ok_bg">#DCFCE7</color>
+    <color name="status_ng">#B91C1C</color>
+    <color name="status_ng_bg">#FEE2E2</color>
+    <color name="status_warn">#B45309</color>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_light"
+    android:padding="24dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/card_white"
+        android:padding="20dp"
+        android:layout_marginTop="30dp">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="首件检验系统 v2.0"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_main" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="自定义检查对象 · 24位国标码/非国标码 · 离线补传"
+            android:textSize="12sp"
+            android:textColor="@color/text_muted"
+            android:layout_marginBottom="18dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="局域网服务器地址" android:textSize="13sp" android:textColor="@color/text_muted" />
+        <EditText android:id="@+id/etServerUrl" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="http://172.17.14.254:8080" android:inputType="textUri" android:layout_marginBottom="10dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="用户名" android:textSize="13sp" android:textColor="@color/text_muted" />
+        <EditText android:id="@+id/etUsername" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="admin / engineer / operator" android:inputType="text" android:layout_marginBottom="10dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="密码" android:textSize="13sp" android:textColor="@color/text_muted" />
+        <EditText android:id="@+id/etPassword" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="请输入密码" android:inputType="textPassword" android:layout_marginBottom="18dp" />
+        <Button android:id="@+id/btnLogin" android:layout_width="match_parent" android:layout_height="48dp" android:text="登录并连接服务器" />
+        <Button android:id="@+id/btnOfflineEnter" android:layout_width="match_parent" android:layout_height="44dp" android:text="使用缓存账号离线进入" android:layout_marginTop="8dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+        <TextView android:id="@+id/tvLoginStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/status_ng" android:textSize="13sp" android:layout_marginTop="8dp" />
+    </LinearLayout>
+</ScrollView>
